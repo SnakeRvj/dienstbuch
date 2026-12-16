@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>Freiwillige Feuerwehr Christdorf - Dienstbuch & Personal</title>
-  <link rel="stylesheet" href="css/style.css?v=20261113b">
+  <link rel="stylesheet" href="css/style.css?v=20261216a">
 </head>
 <body>
   <!-- ANMELDUNG: App-Inhalt ist erst nach erfolgreichem Login sichtbar -->
@@ -459,7 +459,7 @@
             </div>
             <div class="form-group" id="dienstStatusGroup">
               <label class="form-label">Status</label>
-              <select id="dienstStatus" class="form-control" title="Durchgeführt: Stunden werden gezählt · Geplant: keine Stundenanrechnung" onchange="dienstAutoGeplant = false;">
+              <select id="dienstStatus" class="form-control" title="Durchgeführt: Stunden werden gezählt · Geplant: keine Stundenanrechnung" onchange="dienstAutoGeplant = false; aktualisiereFehlend();">
                 <option value="Durchgeführt" selected>✅ Durchgeführt</option>
                 <option value="Geplant">⏳ Geplant</option>
                 <option value="Ausgefallen">❌ Ausgefallen</option>
@@ -569,6 +569,10 @@
               </div>
             </label>
             <div class="attendance-list" id="attendanceCheckboxes" onchange="aktualisiereTeilnehmerZaehler()"></div>
+            <div id="fehlenBox" class="fehlen-box" style="display:none;">
+              <div class="fehlen-titel">Fehlende Kameraden – entschuldigt oder unentschuldigt?</div>
+              <div id="fehlenListe"></div>
+            </div>
           </div>
 
           <details id="einsatzBerichtBox" class="eb-box" style="display:none;">
@@ -796,8 +800,8 @@
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Geburtsdatum</label>
-                <input type="date" id="memberGeburtsdatum" class="form-control">
+                <label class="form-label">Geburtsdatum <small>(Jahr darf fehlen)</small></label>
+                <input type="text" id="memberGeburtsdatum" class="form-control" placeholder="TT.MM.JJJJ oder TT.MM." inputmode="numeric" maxlength="10">
               </div>
               <div class="form-group">
                 <label class="form-label">Geschlecht</label>
@@ -918,18 +922,18 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
-  <script src="js/kern.js?v=20261113b"></script>
-  <script src="js/cloud.js?v=20261113b"></script>
-  <script src="js/kennzahlen.js?v=20261113b"></script>
-  <script src="js/kalender.js?v=20261113b"></script>
-  <script src="js/uebersicht.js?v=20261113b"></script>
-  <script src="js/dienstbuch.js?v=20261113b"></script>
-  <script src="js/atemschutz.js?v=20261113b"></script>
-  <script src="js/lehrgaenge.js?v=20261113b"></script>
-  <script src="js/mannschaft.js?v=20261113b"></script>
-  <script src="js/bericht.js?v=20261113b"></script>
-  <script src="js/kraefte.js?v=20261113b"></script>
-  <script src="js/verwaltung.js?v=20261113b"></script>
+  <script src="js/kern.js?v=20261216a"></script>
+  <script src="js/cloud.js?v=20261216a"></script>
+  <script src="js/kennzahlen.js?v=20261216a"></script>
+  <script src="js/kalender.js?v=20261216a"></script>
+  <script src="js/uebersicht.js?v=20261216a"></script>
+  <script src="js/dienstbuch.js?v=20261216a"></script>
+  <script src="js/atemschutz.js?v=20261216a"></script>
+  <script src="js/lehrgaenge.js?v=20261216a"></script>
+  <script src="js/mannschaft.js?v=20261216a"></script>
+  <script src="js/bericht.js?v=20261216a"></script>
+  <script src="js/kraefte.js?v=20261216a"></script>
+  <script src="js/verwaltung.js?v=20261216a"></script>
   <script>
     // Service Worker für Installation als App und Offline-Start
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
