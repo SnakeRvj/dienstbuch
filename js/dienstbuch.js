@@ -409,6 +409,7 @@
       }
       autoCalculateHours();
       aktualisiereEinsatzAuswahl();
+      aktualisiereFehlend();
     }
 
     function syncAusbilderChoice(source) {
@@ -436,6 +437,7 @@
       
       abSelect.innerHTML = '<option value="">-- Kamerad wählen --</option>';
       dienstAutoGeplant = false;
+      fehlendWahl = {};
       rollenAuswahl = {};
       rollenAutoGesetzt = new Set();
       efSelect.innerHTML = '<option value="">-- offen --</option>';
@@ -451,6 +453,7 @@
         const d = appData.dienste.find(x => x.id === dienstId);
         if (d) {
           document.getElementById('dienstId').value = d.id;
+          fehlendWahl = Object.assign({}, d.fehlend || {});
           // Alte Einträge mit einer entfernten Kategorie (z. B. Lehrgangs-Dienst) bleiben bearbeitbar
           const typSelect = document.getElementById('dienstTyp');
           if (!Array.from(typSelect.options).some(o => o.value === d.typ)) {
@@ -514,6 +517,7 @@
       }
 
       aktualisiereEinsatzAuswahl();
+      aktualisiereTeilnehmerZaehler();
       document.getElementById('modalDienst').style.display = 'flex';
     }
 
@@ -529,7 +533,37 @@
       return `<label class="attendance-row tn-kachel" title="${titel}"><input type="checkbox" name="attendance" value="${m.id}" ${angehakt ? 'checked data-vorhanden="1"' : ''}><span class="tn-inhalt"><span class="tn-name">${name}</span>${tags}</span></label>`;
     }
 
+    // Fehlende Kameraden: entschuldigt (e) oder unentschuldigt (u); nur bei Diensten ohne Einsatz/Veranstaltung
+    let fehlendWahl = {};
+    const FEHLEN_TYPEN = ['Ausbildung', 'UVV', 'Arbeitsdienst', 'Strecke', 'Versammlung'];
+    function aktualisiereFehlend() {
+      const box = document.getElementById('fehlenBox');
+      if (!box) return;
+      const typ = document.getElementById('dienstTyp').value;
+      const status = document.getElementById('dienstStatus').value;
+      const zeigen = FEHLEN_TYPEN.includes(typ) && status === 'Durchgeführt';
+      box.style.display = zeigen ? '' : 'none';
+      if (!zeigen) return;
+      const liste = document.getElementById('fehlenListe');
+      const fehlende = Array.from(document.querySelectorAll('#attendanceCheckboxes input[name="attendance"]:not(:checked)')).map(c => c.value);
+      liste.innerHTML = '';
+      if (!fehlende.length) { liste.innerHTML = '<div style="font-size:0.8rem;color:#94a3b8;">Alle sind anwesend.</div>'; return; }
+      fehlende.forEach(id => {
+        const m = appData.members.find(x => x.id === id);
+        if (!m) return;
+        const w = fehlendWahl[id] || '';
+        const z = document.createElement('div');
+        z.className = 'fehlen-zeile';
+        z.innerHTML = `<span>${m.nachname}, ${m.vorname}</span><select class="form-control ${w ? 'f-' + w : ''}"><option value="">– nicht angegeben –</option><option value="e">entschuldigt</option><option value="u">unentschuldigt</option></select>`;
+        const sel = z.querySelector('select');
+        sel.value = w;
+        sel.onchange = () => { fehlendWahl[id] = sel.value; sel.className = 'form-control' + (sel.value ? ' f-' + sel.value : ''); };
+        liste.appendChild(z);
+      });
+    }
+
     function aktualisiereTeilnehmerZaehler() {
+      aktualisiereFehlend();
       const el = document.getElementById('teilnehmerZaehler');
       if (!el) return;
       const alle = document.querySelectorAll('#attendanceCheckboxes input[name="attendance"]');
@@ -597,6 +631,12 @@
 
       const dObj = { id, typ, status, datumVon, zeitVon, datumBis, zeitBis, dauer, einheitsfuehrer, maschinist, ausbilder, thema, teilnehmer };
       if (einsatzArt) dObj.einsatzArt = einsatzArt;
+      // Fehlende: nur bei passenden Diensten, nur wer wirklich nicht anwesend ist
+      if (FEHLEN_TYPEN.includes(typ) && status === 'Durchgeführt') {
+        const fe = {};
+        Object.keys(fehlendWahl).forEach(k => { if ((fehlendWahl[k] === 'e' || fehlendWahl[k] === 'u') && !teilnehmer.includes(k) && appData.members.some(m => m.id === k)) fe[k] = fehlendWahl[k]; });
+        if (Object.keys(fe).length) dObj.fehlend = fe;
+      }
       // Einsatzbericht (nur bei Einsätzen, nur ausgefüllte Felder)
       if (typ === 'Einsatz') {
         EINSATZBERICHT_FELDER.forEach(f => { const el = document.getElementById(f); const w = el ? el.value.trim() : ''; if (w) dObj[f] = w; });
@@ -670,6 +710,8 @@
             else if (dStatus === 'Ausgefallen') statusBadge = `<span class="badge badge-danger">✕ Ausgefallen</span>`;
 
             const tnCount = d.teilnehmer ? d.teilnehmer.length : 0;
+            const feVals = Object.values(d.fehlend || {});
+            const feText = feVals.length ? ` <small style="color:var(--text-muted);">(${feVals.filter(v => v === 'e').length} entsch. · ${feVals.filter(v => v === 'u').length} unentsch.)</small>` : '';
             const dStart = d.datumVon || d.datum;
             const dEnde = d.datumBis || d.datumVon || d.datum;
             let timeStr = `${new Date(dStart).toLocaleDateString('de-DE')} ${d.zeitVon || d.von || ''} - ${new Date(dEnde).toLocaleDateString('de-DE')} ${d.zeitBis || d.bis || ''} Uhr`;
@@ -702,7 +744,7 @@
                 <td><strong>${dienstTitel(d)}</strong>${einsatzBerichtVorhanden(d) ? ' <span title="Einsatzbericht vorhanden">📝</span>' : ''}</td>
                 <td>${rollenBadges.length ? rollenBadges.join(' ') : '<span style="color:var(--text-muted);">-</span>'}</td>
                 <td><strong style="color:${dStatus === 'Geplant' ? 'var(--text-muted)' : '#60a5fa'};">${d.dauer.toFixed(2)} h ${dStatus === 'Geplant' ? '<small>(ausstehend)</small>' : ''}</strong></td>
-                <td>${tnCount} Kameraden</td>
+                <td>${tnCount} Kameraden${feText}</td>
                 <td>
                   ${d.typ === 'Einsatz' ? `<button class="btn btn-secondary btn-sm" onclick="einsatzberichtOeffnen('${d.id}')" title="Einsatzbericht ansehen, drucken oder als PDF speichern">📄 Bericht</button>` : ''}
                   <button class="btn btn-secondary btn-sm" onclick="openDienstModal('${d.id}')" title="Bearbeiten">✏️ Bearbeiten</button>

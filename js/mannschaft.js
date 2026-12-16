@@ -60,6 +60,22 @@
       return (a, b) => (funktionsWert(a) - funktionsWert(b)) || name(a, b); // Führung zuerst
     }
 
+    // Geburtsdatum: "JJJJ-MM-TT" oder ohne Jahr "--MM-TT"
+    function gebTeile(w) {
+      const m = /^(\d{4}|-)-(\d{2})-(\d{2})$/.exec(String(w || ''));
+      return m ? { j: m[1] === '-' ? '' : m[1], m: m[2], t: m[3] } : null;
+    }
+    function gebAlsText(w) { const g = gebTeile(w); return g ? `${g.t}.${g.m}.${g.j}` : ''; }
+    function gebAusText(txt) {
+      const m = /^\s*(\d{1,2})\.\s*(\d{1,2})\.?\s*(\d{4})?\s*$/.exec(String(txt || ''));
+      if (!m) return null;
+      const t = +m[1], mo = +m[2], j = m[3] ? +m[3] : null;
+      if (mo < 1 || mo > 12 || t < 1 || t > new Date(j || 2000, mo, 0).getDate()) return null;
+      if (j !== null && (j < 1900 || j > new Date().getFullYear())) return null;
+      const z = n => String(n).padStart(2, '0');
+      return `${j === null ? '-' : j}-${z(mo)}-${z(t)}`;
+    }
+
     function mlAlter(iso) {
       const t = String(iso).split('-');
       const g = new Date(parseInt(t[0]), parseInt(t[1]) - 1, parseInt(t[2]));
@@ -70,7 +86,8 @@
     }
 
     function mlTageBisGeburtstag(iso) {
-      const t = String(iso).split('-');
+      const g = gebTeile(iso) || { m: '01', t: '01' };
+      const t = ['', g.m, g.t];
       const h = new Date(); h.setHours(0, 0, 0, 0);
       let n = new Date(h.getFullYear(), parseInt(t[1]) - 1, parseInt(t[2]));
       if (n < h) n = new Date(h.getFullYear() + 1, parseInt(t[1]) - 1, parseInt(t[2]));
@@ -176,11 +193,12 @@
           const qs = mlQualifikationen(m);
 
           let geb = '';
-          if (m.geburtsdatum && /^\d{4}-\d{2}-\d{2}$/.test(m.geburtsdatum)) {
-            const [gy, gm, gd] = m.geburtsdatum.split('-');
+          const gt = gebTeile(m.geburtsdatum);
+          if (gt) {
+            const gy = gt.j, gm = gt.m, gd = gt.t;
             const tage = mlTageBisGeburtstag(m.geburtsdatum);
             const marke = tage === 0 ? ' <span title="Heute Geburtstag">🎂 heute</span>' : (tage <= 7 ? ` <span title="Geburtstag in ${tage} Tagen">🎂 in ${tage} T.</span>` : '');
-            geb = `${gd}.${gm}.${gy} <small>(${mlAlter(m.geburtsdatum)})</small>${marke}`;
+            geb = gy ? `${gd}.${gm}.${gy} <small>(${mlAlter(m.geburtsdatum)})</small>${marke}` : `${gd}.${gm}. ${marke}`;
           }
 
           const funktion = (m.funktion && m.funktion !== ML_STANDARD_FUNKTION && m.funktion !== 'Einsatzkraft') ? funktionAnzeige(m) : '';
@@ -230,7 +248,7 @@
           document.getElementById('memberStatus').value = m.status || 'Aktiv';
           document.getElementById('memberVorname').value = m.vorname || '';
           document.getElementById('memberNachname').value = m.nachname || '';
-          document.getElementById('memberGeburtsdatum').value = m.geburtsdatum || '';
+          document.getElementById('memberGeburtsdatum').value = gebAlsText(m.geburtsdatum);
           document.getElementById('memberGeschlecht').value = m.geschlecht === 'w' ? 'w' : 'm';
           updateGeschlechtLabels();
           document.getElementById('memberDienstgrad').value = m.dienstgrad;
@@ -377,7 +395,9 @@
       const status = document.getElementById('memberStatus').value;
       const vorname = document.getElementById('memberVorname').value.trim();
       const nachname = document.getElementById('memberNachname').value.trim();
-      const geburtsdatum = document.getElementById('memberGeburtsdatum').value;
+      const gebEingabe = document.getElementById('memberGeburtsdatum').value.trim();
+      const geburtsdatum = gebEingabe ? gebAusText(gebEingabe) : '';
+      if (gebEingabe && !geburtsdatum) { alert('Das Geburtsdatum kann ich nicht lesen. Bitte so eingeben: 24.12.1990 – oder ohne Jahr: 24.12.'); return; }
       const geschlecht = document.getElementById('memberGeschlecht').value;
       const dienstgrad = document.getElementById('memberDienstgrad').value;
       const funktion = document.getElementById('memberFunktion').value;

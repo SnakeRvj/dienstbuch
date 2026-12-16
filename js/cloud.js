@@ -45,7 +45,7 @@ function cloudNutzerName() {
 }
 
 const CLOUD_FELD_NAMEN = {
-  status: 'Status', dienstgrad: 'Dienstgrad', funktion: 'Funktion', teilnehmer: 'Teilnehmer', lehrgaenge: 'Qualifikationen',
+  status: 'Status', dienstgrad: 'Dienstgrad', funktion: 'Funktion', teilnehmer: 'Teilnehmer', fehlend: 'Fehlende', lehrgaenge: 'Qualifikationen',
   g26Ablauf: 'G26.3', streckeDatum: 'Übungsstrecke', csaDatum: 'CSA-Datum', vorname: 'Vorname', nachname: 'Nachname',
   geburtsdatum: 'Geburtsdatum', geschlecht: 'Geschlecht', personalnummer: 'Nummer', datumVon: 'Datum', datumBis: 'Datum bis',
   zeitVon: 'Beginn', zeitBis: 'Ende', dauer: 'Dauer', thema: 'Thema', typ: 'Kategorie', ausbilder: 'Ausbilder',

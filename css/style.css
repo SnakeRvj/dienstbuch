@@ -344,3 +344,10 @@
       .ml-ansicht .btn { flex: 1; }
     }
   
+
+    .fehlen-box { margin-top: 0.6rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: #172033; }
+    .fehlen-titel { font-size: 0.8rem; font-weight: 600; color: #94a3b8; margin-bottom: 0.35rem; }
+    .fehlen-zeile { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.15rem 0; font-size: 0.85rem; }
+    .fehlen-zeile select { width: auto; min-width: 9.5rem; padding: 0.15rem 0.3rem; font-size: 0.8rem; }
+    .fehlen-zeile select.f-e { border-color: #facc15; }
+    .fehlen-zeile select.f-u { border-color: #ef4444; }
